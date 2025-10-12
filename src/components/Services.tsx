@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Home, Utensils, Briefcase, Wrench, Layout } from "lucide-react";
+import { Home, Utensils, Briefcase, Wrench, Layout, View } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const services = [
@@ -33,6 +33,12 @@ const services = [
     title: "Space Planning",
     description: "Optimize your space with intelligent layout and design planning.",
     details: "Our space planning services ensure every square foot of your property is utilized efficiently. We create functional layouts that enhance flow, maximize storage, and improve the overall aesthetics of your space."
+  },
+  {
+    icon: View,
+    title: "360° Visible Design",
+    description: "Experience your space in immersive 360-degree virtual reality before construction.",
+    details: "coming-soon"
   }
 ];
 
@@ -91,7 +97,15 @@ export const Services = () => {
                 {selectedService?.title}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground pt-4">
-                {selectedService?.details}
+                {selectedService?.details === "coming-soon" ? (
+                  <div className="text-center py-8">
+                    <div className="text-5xl mb-4">🚀</div>
+                    <p className="text-2xl font-heading font-semibold text-foreground mb-2">Coming Soon!</p>
+                    <p className="text-muted-foreground">We're working on bringing you immersive 360° design experiences.</p>
+                  </div>
+                ) : (
+                  selectedService?.details
+                )}
               </DialogDescription>
             </DialogHeader>
           </DialogContent>
