@@ -37,7 +37,7 @@ export const Navbar = ({ onLoginClick }: NavbarProps) => {
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center"
           >
-            <h1 className="text-2xl font-heading font-bold bg-gradient-primary bg-clip-text text-transparent">
+            <h1 className="text-2xl font-heading font-bold text-black">
               Sapnon Ka Kona
             </h1>
           </motion.div>

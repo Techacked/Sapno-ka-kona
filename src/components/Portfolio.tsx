@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -12,7 +12,7 @@ const portfolioImages = [
 ];
 
 export const Portfolio = () => {
-  const [selectedImage, setSelectedImage] = useState<number | null>(null);
+  const navigate = useNavigate();
 
   return (
     <section id="portfolio" className="py-20 bg-background">
@@ -39,7 +39,17 @@ export const Portfolio = () => {
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
-              onClick={() => setSelectedImage(item.id)}
+              onClick={() => {
+                const slugMap: Record<number,string> = {
+                  1: '/portfolio/modern-living-room',
+                  2: '/portfolio/contemporary-kitchen',
+                  3: '/portfolio/office-space',
+                  4: '/portfolio/luxury-bedroom',
+                  5: '/portfolio/dining-area',
+                  6: '/portfolio/home-office',
+                };
+                navigate(slugMap[item.id]);
+              }}
               className="group relative aspect-square overflow-hidden rounded-2xl cursor-pointer shadow-soft hover:shadow-elegant transition-smooth"
             >
               <div className="absolute inset-0 bg-gradient-primary opacity-20 group-hover:opacity-40 transition-smooth"></div>
@@ -56,28 +66,7 @@ export const Portfolio = () => {
           ))}
         </div>
 
-        {/* Lightbox */}
-        {selectedImage && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex items-center justify-center p-4"
-            onClick={() => setSelectedImage(null)}
-          >
-            <button
-              className="absolute top-4 right-4 p-2 rounded-full bg-primary hover:bg-primary/90 transition-smooth"
-              onClick={() => setSelectedImage(null)}
-            >
-              <X className="w-6 h-6" />
-            </button>
-            <div className="max-w-4xl w-full aspect-video bg-card rounded-2xl shadow-elegant flex items-center justify-center">
-              <p className="text-2xl font-heading">
-                {portfolioImages.find(img => img.id === selectedImage)?.title}
-              </p>
-            </div>
-          </motion.div>
-        )}
+        {/* Navigation to individual portfolio pages handled on click */}
       </div>
     </section>
   );

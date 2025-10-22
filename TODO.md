@@ -1,0 +1,4 @@
+- [ ] Fix invalid JSX for service icons in ServiceDetail component
+- [ ] Fix invalid JSX for service icons in ServicesGrid component
+- [ ] Run dev server to test the fixes
+- [ ] Check for any lint errors
