@@ -28,17 +28,23 @@ export const Footer = () => {
             <p className="text-muted-foreground mb-4">
               Transform your space into a dream with our premium interior design services.
             </p>
-            <div className="flex gap-3">
-              <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
-                <Facebook className="w-4 h-4" />
-              </Button>
-              <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
-                <Instagram className="w-4 h-4" />
-              </Button>
-              <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
-                <Twitter className="w-4 h-4" />
-              </Button>
-            </div>
+              <div className="flex gap-3">
+                <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
+                  <Facebook className="w-4 h-4" />
+                </Button>
+                <a
+                  href="https://www.instagram.com/sapnonkakona/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Sapnon Ka Kona on Instagram"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-primary/20 hover:bg-primary/10 text-current"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+                <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
+                  <Twitter className="w-4 h-4" />
+                </Button>
+              </div>
           </div>
 
           {/* Quick Links */}

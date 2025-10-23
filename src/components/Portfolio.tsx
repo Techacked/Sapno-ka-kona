@@ -9,6 +9,7 @@ const portfolioImages = [
   { id: 4, title: "Luxury Bedroom", category: "Residential" },
   { id: 5, title: "Dining Area", category: "Residential" },
   { id: 6, title: "Home Office", category: "Office" },
+  { id: 7, title: "Custom Decor Project", category: "Decor" },
 ];
 
 export const Portfolio = () => {
@@ -47,6 +48,7 @@ export const Portfolio = () => {
                   4: '/portfolio/luxury-bedroom',
                   5: '/portfolio/dining-area',
                   6: '/portfolio/home-office',
+                  7: '/portfolio/custom-decor-project',
                 };
                 navigate(slugMap[item.id]);
               }}

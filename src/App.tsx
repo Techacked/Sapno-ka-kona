@@ -17,6 +17,7 @@ import OfficeSpace from "./pages/portfolio/OfficeSpace";
 import LuxuryBedroom from "./pages/portfolio/LuxuryBedroom";
 import DiningArea from "./pages/portfolio/DiningArea";
 import HomeOffice from "./pages/portfolio/HomeOffice";
+import CustomDecorProject from "./pages/portfolio/CustomDecorProject";
 import { BookingForm } from "./components/BookingForm";
 
 const queryClient = new QueryClient();
@@ -43,10 +44,12 @@ const App = () => (
           <Route path="/portfolio/luxury-bedroom" element={<LuxuryBedroom />} />
           <Route path="/portfolio/dining-area" element={<DiningArea />} />
           <Route path="/portfolio/home-office" element={<HomeOffice />} />
+          <Route path="/portfolio/custom-decor-project" element={<CustomDecorProject />} />
           {/* Booking Form Route */}
           <Route path="/booking" element={<BookingForm />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
+          {/* Custom Decor service */}
+          
+          
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
