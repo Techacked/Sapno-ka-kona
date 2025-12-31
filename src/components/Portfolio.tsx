@@ -1,15 +1,31 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { X } from "lucide-react";
 
 const portfolioImages = [
-  { id: 1, title: "Modern Living Room", category: "Residential" },
-  { id: 2, title: "Contemporary Kitchen", category: "Kitchen" },
-  { id: 3, title: "Office Space", category: "Commercial" },
-  { id: 4, title: "Luxury Bedroom", category: "Residential" },
-  { id: 5, title: "Dining Area", category: "Residential" },
-  { id: 6, title: "Home Office", category: "Office" },
-  { id: 7, title: "Custom Decor Project", category: "Decor" },
+  {
+    id: 1,
+    title: "Modern Living Room",
+    category: "Residential",
+    image: "/images/living-room.jpg",
+  },
+  {
+    id: 2,
+    title: "Contemporary Kitchen",
+    category: "Kitchen",
+    image: "/images/kitchen.jpg",
+  },
+  {
+    id: 6,
+    title: "Home Office",
+    category: "Office",
+    image: "/images/home.jpg",
+  },
+  {
+    id: 7,
+    title: "Custom Decor Project",
+    category: "Decor",
+    image: "/images/decor.webp",
+  },
 ];
 
 export const Portfolio = () => {
@@ -18,6 +34,7 @@ export const Portfolio = () => {
   return (
     <section id="portfolio" className="py-20 bg-background">
       <div className="container mx-auto px-4">
+        {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -32,6 +49,7 @@ export const Portfolio = () => {
           </p>
         </motion.div>
 
+        {/* Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {portfolioImages.map((item, index) => (
             <motion.div
@@ -41,34 +59,36 @@ export const Portfolio = () => {
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
               onClick={() => {
-                const slugMap: Record<number,string> = {
-                  1: '/portfolio/modern-living-room',
-                  2: '/portfolio/contemporary-kitchen',
-                  3: '/portfolio/office-space',
-                  4: '/portfolio/luxury-bedroom',
-                  5: '/portfolio/dining-area',
-                  6: '/portfolio/home-office',
-                  7: '/portfolio/custom-decor-project',
+                const slugMap = {
+                  1: "/portfolio/modern-living-room",
+                  2: "/portfolio/contemporary-kitchen",
+                  6: "/portfolio/home-office",
+                  7: "/portfolio/custom-decor-project",
                 };
                 navigate(slugMap[item.id]);
               }}
-              className="group relative aspect-square overflow-hidden rounded-2xl cursor-pointer shadow-soft hover:shadow-elegant transition-smooth"
+              className="group relative aspect-square overflow-hidden rounded-2xl cursor-pointer shadow-soft hover:shadow-elegant transition-smooth bg-cover bg-center"
+              style={{
+                backgroundImage: `url(${item.image})`,
+              }}
             >
-              <div className="absolute inset-0 bg-gradient-primary opacity-20 group-hover:opacity-40 transition-smooth"></div>
+              {/* Dark overlay */}
+              <div className="absolute inset-0 bg-black/40 group-hover:bg-black/55 transition-smooth"></div>
+
+              {/* Text */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center text-foreground p-6">
+                <div className="relative z-10 text-center text-white p-6">
                   <h3 className="text-xl font-heading font-semibold mb-2">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-muted-foreground">{item.category}</p>
+                  <p className="text-sm text-white/80">
+                    {item.category}
+                  </p>
                 </div>
               </div>
-              <div className="absolute inset-0 bg-secondary/20 group-hover:bg-secondary/30 transition-smooth"></div>
             </motion.div>
           ))}
         </div>
-
-        {/* Navigation to individual portfolio pages handled on click */}
       </div>
     </section>
   );

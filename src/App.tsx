@@ -13,9 +13,6 @@ import SpacePlanning from "./pages/services/SpacePlanning";
 import Visible360 from "./pages/services/Visible360";
 import ModernLivingRoom from "./pages/portfolio/ModernLivingRoom";
 import ContemporaryKitchen from "./pages/portfolio/ContemporaryKitchen";
-import OfficeSpace from "./pages/portfolio/OfficeSpace";
-import LuxuryBedroom from "./pages/portfolio/LuxuryBedroom";
-import DiningArea from "./pages/portfolio/DiningArea";
 import HomeOffice from "./pages/portfolio/HomeOffice";
 import CustomDecorProject from "./pages/portfolio/CustomDecorProject";
 import { BookingForm } from "./components/BookingForm";
@@ -40,9 +37,6 @@ const App = () => (
           {/* Portfolio pages */}
           <Route path="/portfolio/modern-living-room" element={<ModernLivingRoom />} />
           <Route path="/portfolio/contemporary-kitchen" element={<ContemporaryKitchen />} />
-          <Route path="/portfolio/office-space" element={<OfficeSpace />} />
-          <Route path="/portfolio/luxury-bedroom" element={<LuxuryBedroom />} />
-          <Route path="/portfolio/dining-area" element={<DiningArea />} />
           <Route path="/portfolio/home-office" element={<HomeOffice />} />
           <Route path="/portfolio/custom-decor-project" element={<CustomDecorProject />} />
           {/* Booking Form Route */}
