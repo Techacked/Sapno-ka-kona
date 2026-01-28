@@ -16,6 +16,23 @@ export const Footer = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleQuickLink = (link: string) => {
+    const sectionMap: Record<string, string> = {
+      "Services": "#services",
+      "Portfolio": "#portfolio",
+      "Reviews": "#reviews",
+      "Calculator": "#calculator",
+      "Book Now": "#booking"
+    };
+    const sectionId = sectionMap[link];
+    if (sectionId) {
+      const element = document.querySelector(sectionId);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  };
+
   return (
     <footer className="bg-card border-t border-primary/20">
       <div className="container mx-auto px-4 py-12">
@@ -53,7 +70,10 @@ export const Footer = () => {
             <ul className="space-y-2">
               {["Services", "Portfolio", "Reviews", "Calculator", "Book Now"].map((link) => (
                 <li key={link}>
-                  <button className="text-muted-foreground hover:text-primary transition-smooth">
+                  <button 
+                    onClick={() => handleQuickLink(link)}
+                    className="text-muted-foreground hover:text-primary transition-smooth"
+                  >
                     {link}
                   </button>
                 </li>
@@ -67,7 +87,7 @@ export const Footer = () => {
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-muted-foreground">
                 <Phone className="w-4 h-4 text-primary" />
-                +91 1234567890
+                +91 9821713659
               </li>
               <li className="flex items-center gap-2 text-muted-foreground">
                 <Mail className="w-4 h-4 text-primary" />
@@ -75,16 +95,16 @@ export const Footer = () => {
               </li>
               <li className="flex items-center gap-2 text-muted-foreground">
                 <MapPin className="w-4 h-4 text-primary" />
-                Mumbai, India
+                delhi, India
               </li>
             </ul>
           </div>
 
           {/* Newsletter */}
           <div>
-            <h4 className="font-heading font-semibold text-lg mb-4">Newsletter</h4>
+            <h4 className="font-heading font-semibold text-lg mb-4">Send query</h4>
             <p className="text-muted-foreground mb-4">
-              Subscribe for design tips and updates
+              Send us your interior design ideas or questions, and we'll get back to you. 
             </p>
             <form onSubmit={handleNewsletter} className="space-y-2">
               <Input
@@ -97,7 +117,7 @@ export const Footer = () => {
                 type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-foreground"
               >
-                Subscribe
+                Send
               </Button>
             </form>
           </div>
