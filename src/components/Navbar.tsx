@@ -1,7 +1,17 @@
 import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Menu, X, User, ShieldCheck, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 interface NavbarProps {
   onLoginClick: () => void;
@@ -9,12 +19,32 @@ interface NavbarProps {
 
 export const Navbar = ({ onLoginClick }: NavbarProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   const scrollToSection = (id: string) => {
+    setIsOpen(false);
+    if (location.pathname !== "/") {
+      navigate("/");
+      setTimeout(() => {
+        const element = document.getElementById(id);
+        if (element) element.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+      return;
+    }
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
-      setIsOpen(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    setIsOpen(false);
+    toast.success("Logged out successfully.");
+    if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/dashboard")) {
+      navigate("/");
     }
   };
 
@@ -35,7 +65,8 @@ export const Navbar = ({ onLoginClick }: NavbarProps) => {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center"
+            className="flex items-center cursor-pointer"
+            onClick={() => navigate("/")}
           >
             <h1 className="text-2xl font-heading font-bold text-black">
               Sapnon Ka Kona
@@ -56,18 +87,52 @@ export const Navbar = ({ onLoginClick }: NavbarProps) => {
                 {item.label}
               </motion.button>
             ))}
-            <Button
-              onClick={onLoginClick}
-              className="bg-primary hover:bg-primary/90 text-foreground shadow-soft transition-smooth"
-            >
-              Login / Register
-            </Button>
+
+            {isAuthenticated && user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button className="bg-primary hover:bg-primary/90 text-foreground shadow-soft transition-smooth gap-2">
+                    {isAdmin ? <ShieldCheck className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                    <span className="max-w-[120px] truncate">{user.name.split(" ")[0]}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 bg-background border-primary/20">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground truncate">
+                    {user.email}
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate("/dashboard")}>
+                    <User className="w-4 h-4 mr-2" />
+                    My Dashboard
+                  </DropdownMenuItem>
+                  {isAdmin && (
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <ShieldCheck className="w-4 h-4 mr-2" />
+                      Admin Dashboard
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                onClick={onLoginClick}
+                className="bg-primary hover:bg-primary/90 text-foreground shadow-soft transition-smooth"
+              >
+                Login / Register
+              </Button>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
           <button
             className="md:hidden p-2"
             onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle Menu"
           >
             {isOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -92,12 +157,52 @@ export const Navbar = ({ onLoginClick }: NavbarProps) => {
                     {item.label}
                   </button>
                 ))}
-                <Button
-                  onClick={onLoginClick}
-                  className="w-full bg-primary hover:bg-primary/90 text-foreground"
-                >
-                  Login / Register
-                </Button>
+                {isAuthenticated && user ? (
+                  <div className="space-y-2 pt-2 border-t border-primary/20">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsOpen(false);
+                        navigate("/dashboard");
+                      }}
+                      className="w-full justify-start border-primary/20"
+                    >
+                      <User className="w-4 h-4 mr-2" />
+                      My Dashboard
+                    </Button>
+                    {isAdmin && (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setIsOpen(false);
+                          navigate("/admin");
+                        }}
+                        className="w-full justify-start border-primary/20"
+                      >
+                        <ShieldCheck className="w-4 h-4 mr-2" />
+                        Admin Dashboard
+                      </Button>
+                    )}
+                    <Button
+                      onClick={handleLogout}
+                      variant="destructive"
+                      className="w-full justify-start"
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Logout
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      setIsOpen(false);
+                      onLoginClick();
+                    }}
+                    className="w-full bg-primary hover:bg-primary/90 text-foreground"
+                  >
+                    Login / Register
+                  </Button>
+                )}
               </div>
             </motion.div>
           )}

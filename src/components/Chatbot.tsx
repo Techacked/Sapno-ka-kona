@@ -1,36 +1,76 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, X, Send } from "lucide-react";
+import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { apiRequest } from "@/lib/api";
 
 const suggestedQueries = [
   "Show me your portfolio",
   "Get a price estimate",
-  "Book a consultation"
+  "Book a consultation",
 ];
+
+interface ChatMessage {
+  role: "bot" | "user";
+  content: string;
+  action?: { label: string; section: string } | null;
+}
 
 export const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    { role: "bot", content: "Hi 👋 I'm your virtual design assistant. How can I help you today?" }
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: "bot",
+      content: "Hi 👋 I'm your virtual design assistant. How can I help you today?",
+    },
   ]);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const sendMessage = async (textOverride?: string) => {
+    const content = (textOverride ?? input).trim();
+    if (!content || loading) return;
 
-    setMessages([...messages, { role: "user", content: input }]);
-    
-    setTimeout(() => {
-      setMessages(prev => [...prev, {
-        role: "bot",
-        content: "Thank you for your message! For full AI assistance, please connect Lovable AI. I can help you navigate the website - try clicking on the sections above!"
-      }]);
-    }, 1000);
-
+    setMessages((prev) => [...prev, { role: "user", content }]);
     setInput("");
+    setLoading(true);
+
+    try {
+      const res = await apiRequest<{
+        success: boolean;
+        reply: string;
+        action?: { label: string; section: string } | null;
+      }>("/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: content }),
+      });
+
+      setMessages((prev) => [
+        ...prev,
+        { role: "bot", content: res.reply, action: res.action },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "bot",
+          content:
+            "Thank you for your message! You can explore our portfolio, calculator, or book a consultation directly from the navigation menu.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAction = (section: string) => {
+    const el = document.getElementById(section);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+      setIsOpen(false);
+    }
   };
 
   return (
@@ -41,6 +81,7 @@ export const Chatbot = () => {
         animate={{ scale: 1 }}
         whileHover={{ scale: 1.1 }}
         onClick={() => setIsOpen(true)}
+        aria-label="Open Design Assistant"
         className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-primary shadow-elegant flex items-center justify-center hover:shadow-hover transition-smooth"
       >
         <MessageCircle className="w-6 h-6 text-foreground" />
@@ -65,6 +106,7 @@ export const Chatbot = () => {
                 <button
                   onClick={() => setIsOpen(false)}
                   className="hover:bg-background/20 p-1 rounded transition-smooth"
+                  aria-label="Close chat"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -78,16 +120,32 @@ export const Chatbot = () => {
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[80%] p-3 rounded-2xl ${
+                      className={`max-w-[85%] p-3 rounded-2xl text-sm ${
                         msg.role === "user"
                           ? "bg-primary text-foreground"
                           : "bg-card text-foreground border border-primary/20"
                       }`}
                     >
-                      {msg.content}
+                      <p>{msg.content}</p>
+                      {msg.action && (
+                        <button
+                          onClick={() => handleAction(msg.action!.section)}
+                          className="mt-2 text-xs font-semibold underline text-foreground/80 hover:text-foreground"
+                        >
+                          {msg.action.label} →
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
+
+                {loading && (
+                  <div className="flex justify-start">
+                    <div className="p-3 rounded-2xl bg-card border border-primary/20">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    </div>
+                  </div>
+                )}
 
                 {messages.length === 1 && (
                   <div className="space-y-2">
@@ -95,10 +153,7 @@ export const Chatbot = () => {
                     {suggestedQueries.map((query, idx) => (
                       <button
                         key={idx}
-                        onClick={() => {
-                          setInput(query);
-                          handleSend();
-                        }}
+                        onClick={() => sendMessage(query)}
                         className="block w-full text-left p-2 rounded-lg bg-secondary/20 hover:bg-secondary/30 transition-smooth text-sm"
                       >
                         {query}
@@ -114,12 +169,13 @@ export const Chatbot = () => {
                   <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && handleSend()}
+                    onKeyDown={(e) => e.key === "Enter" && sendMessage()}
                     placeholder="Type your message..."
                     className="bg-background border-primary/20"
                   />
                   <Button
-                    onClick={handleSend}
+                    onClick={() => sendMessage()}
+                    disabled={loading}
                     className="bg-primary hover:bg-primary/90 text-foreground"
                   >
                     <Send className="w-4 h-4" />

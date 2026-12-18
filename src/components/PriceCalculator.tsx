@@ -1,42 +1,47 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { apiRequest } from "@/lib/api";
 
 export const PriceCalculator = () => {
   const [roomType, setRoomType] = useState("");
   const [area, setArea] = useState("");
   const [style, setStyle] = useState("");
   const [estimatedCost, setEstimatedCost] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const calculatePrice = () => {
-    if (!roomType || !area || !style) return;
+  const calculatePrice = async () => {
+    if (!roomType || !area || !style) {
+      toast.error("Please select room type, area, and style preference.");
+      return;
+    }
 
-    const baseRates: { [key: string]: number } = {
-      "Living Room": 1500,
-      "Bedroom": 1200,
-      "Kitchen": 2000,
-      "Office": 1800,
-      "Dining Room": 1300
-    };
+    setLoading(true);
+    try {
+      const res = await apiRequest<{
+        success: boolean;
+        estimate: { estimatedCost: number };
+      }>("/calculator/estimate", {
+        method: "POST",
+        body: JSON.stringify({ roomType, area: Number(area), style }),
+      });
+      setEstimatedCost(res.estimate.estimatedCost);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not calculate estimate.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const styleMultipliers: { [key: string]: number } = {
-      "Modern": 1.2,
-      "Contemporary": 1.3,
-      "Classic": 1.1,
-      "Minimalist": 1.0,
-      "Luxury": 1.5
-    };
-
-    const baseRate = baseRates[roomType] || 1500;
-    const styleMultiplier = styleMultipliers[style] || 1.0;
-    const areaNum = parseFloat(area);
-
-    const cost = baseRate * areaNum * styleMultiplier;
-    setEstimatedCost(Math.round(cost));
+  const scrollToBooking = () => {
+    const el = document.getElementById("booking");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
@@ -85,6 +90,7 @@ export const PriceCalculator = () => {
                 <Input
                   id="area"
                   type="number"
+                  min={1}
                   placeholder="Enter area in square feet"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
@@ -110,8 +116,10 @@ export const PriceCalculator = () => {
 
               <Button
                 onClick={calculatePrice}
+                disabled={loading}
                 className="w-full bg-primary hover:bg-primary/90 text-foreground shadow-soft hover:shadow-elegant transition-smooth text-lg py-6"
               >
+                {loading && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
                 Calculate Estimate
               </Button>
 
@@ -123,11 +131,20 @@ export const PriceCalculator = () => {
                 >
                   <p className="text-center text-lg mb-2">Estimated Cost</p>
                   <p className="text-center text-4xl font-heading font-bold text-primary">
-                    ₹{estimatedCost.toLocaleString()}
+                    ₹{estimatedCost.toLocaleString("en-IN")}
                   </p>
                   <p className="text-center text-sm text-muted-foreground mt-2">
                     *This is an approximate estimate. Final cost may vary.
                   </p>
+                  <div className="text-center mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={scrollToBooking}
+                      className="border-primary/40 hover:bg-primary/10"
+                    >
+                      Book Consultation for Exact Quote
+                    </Button>
+                  </div>
                 </motion.div>
               )}
             </div>

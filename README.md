@@ -1,167 +1,176 @@
-Sapnon Ka Kona – Luxury Interior Design Website
+# Sapnon Ka Kona – Full-Stack Interior Design Platform
 
-Sapnon Ka Kona is a modern, premium interior design platform built using React. It showcases a full range of design services—covering homes, offices, kitchens, renovations, and immersive 360° visualization. The website is crafted for smooth user experience with an elegant and responsive UI.
+A complete full-stack web application for **Sapnon Ka Kona**, combining the existing React + TypeScript + Tailwind + shadcn/ui frontend with a production-ready **Node.js + Express + MongoDB (Mongoose)** backend API.
 
-✨ Key Features
+---
 
-Complete Interior Design Services
-Home interiors, modular kitchens, workspace design, renovation, and 360° visual previews.
+## Tech Stack
 
-Portfolio Showcase
-Detailed project displays covering living rooms, bedrooms, kitchens, commercial spaces, and more.
+### Frontend (`./`)
+- **React 18 + TypeScript + Vite 5**
+- **Tailwind CSS + shadcn/ui (Radix UI)**
+- **React Router DOM v6**
+- **TanStack React Query v5**
+- **Framer Motion**, **Lucide React**, **Recharts**, **Sonner**
 
-Interactive Booking System
-Simple consultation booking with form validation.
+### Backend (`./backend`)
+- **Node.js (ES Modules) + Express.js**
+- **MongoDB + Mongoose** (local or MongoDB Atlas)
+- **JWT Authentication + bcryptjs** (Role-Based Access Control: `customer` & `admin`)
+- **Cloudinary + Multer** (auto-falls back to validated local disk storage at `/uploads` when Cloudinary keys are unset)
+- **Nodemailer** (SMTP email notifications; safely logs when SMTP is unconfigured)
+- **Zod** request validation, **Helmet**, **CORS**, **express-rate-limit**, **express-mongo-sanitize**
 
-Dynamic Price Calculator
-Estimates design project costs dynamically.
+---
 
-Customer Testimonials
-Real user reviews to build trust.
+## Features Implemented
 
-AI-Powered Chatbot
-On-site assistant for inquiries and guidance.
+1. **Authentication & Security**
+   - Register, Login, Forgot Password, Reset Password, Change Password, Profile Update
+   - Protected Customer & Admin routes on both frontend and backend
+2. **Interior Design Portfolio**
+   - Database-backed projects with categories, search, filters, highlights, and multi-image galleries
+   - Admin CRUD with multi-image upload and individual image removal
+3. **Interior Design Services**
+   - Dynamic service cards and detail pages (`/services/:slug`) with related portfolio projects
+   - Admin service management (add, edit, hide, delete)
+4. **Consultation Booking**
+   - Full booking form (property type, size, location, design style, budget range, preferred date/time, notes)
+   - Customer tracking & Admin status updates (`pending`, `confirmed`, `in_progress`, `completed`, `cancelled`)
+5. **Contact, Footer Queries & Custom Design Submissions**
+   - Footer quick query form persisted to MongoDB
+   - Custom Design Submission form (`/portfolio/custom-decor-project`) with real multi-file uploads (images, videos, PDF, DOC/DOCX, PPT/PPTX)
+6. **Testimonials & Reviews**
+   - Public approved testimonials on home page
+   - Customer review submission modal with admin approval workflow before publishing
+7. **Live Price Calculator & Design Assistant Chatbot**
+   - Server-side estimate endpoint (`POST /api/calculator/estimate`)
+   - Database-aware chatbot assistant (`POST /api/chat`) with quick navigation actions
+8. **Customer Dashboard (`/dashboard`)**
+   - View consultation bookings, enquiries/custom design submissions, submitted reviews, and manage profile/password
+9. **Admin Dashboard (`/admin`)**
+   - Live statistics & Recharts booking status chart
+   - Full management tabs for Projects, Services, Bookings, Enquiries, Reviews, and Customers
 
-Fully Responsive Design
-Works across all screen sizes and devices.
+---
 
-🛠️ Tech Stack
+## Project Structure
 
-Framework: React 18 + TypeScript
-
-Build Tool: Vite
-
-Styling: Tailwind CSS + custom animations
-
-UI Library: shadcn/ui (Radix primitives)
-
-Routing: React Router DOM
-
-State Management: React Query
-
-Forms: React Hook Form + Zod
-
-Animations: Framer Motion
-
-Icons: Lucide React
-
-Charts: Recharts
-
-Date Utilities: date-fns
-
-Themes: next-themes (light/dark mode)
-
-🚀 Getting Started
-Prerequisites
-
-Node.js 16+
-
-npm or yarn
-
-Installation
-git clone <YOUR_GIT_URL>
-cd sapnon-ka-kona
-npm install
-npm run dev
-
-
-Then open your browser and visit:
-
-http://localhost:5173
-
-Available Scripts
-npm run dev        # Start development server
-npm run build      # Build for production
-npm run build:dev  # Build for development
-npm run preview    # Preview production build
-npm run lint       # Run ESLint
-
-📁 Project Structure
-sapnon-ka-kona/
-├── public/                 
-│   ├── images/          
-│   └── favicon.ico
+```text
+sapnon-ka-dazzle/
+├── public/images/                 # Static studio images
 ├── src/
-│   ├── components/        # Reusable UI components
-│   │   ├── ui/            # shadcn/ui components
-│   │   └── ...            # Custom components
-│   ├── pages/             # Page-level route components
-│   │   ├── services/     
-│   │   └── portfolio/    
-│   ├── hooks/             
-│   ├── lib/               
-│   └── assets/            
-├── index.html             
-└── package.json           
+│   ├── components/                # UI components connected to live APIs
+│   ├── contexts/AuthContext.tsx   # JWT auth state management
+│   ├── lib/api.ts                 # Centralized fetch client + types
+│   ├── lib/icons.ts               # Lucide icon resolver for DB services
+│   └── pages/
+│       ├── Index.tsx              # Main landing page
+│       ├── CustomerDashboard.tsx  # Protected customer portal (/dashboard)
+│       ├── AdminDashboard.tsx     # Protected admin portal (/admin)
+│       ├── ResetPassword.tsx      # Password reset page
+│       ├── portfolio/             # Dynamic ProjectDetail + CustomDecorProject
+│       └── services/              # Dynamic ServiceDetail
+├── backend/
+│   ├── config/                    # db.js, cloudinary.js, mailer.js
+│   ├── controllers/               # Route business logic
+│   ├── middleware/                # auth.js, upload.js, validate.js, errorHandler.js
+│   ├── models/                    # User, Project, Service, Consultation, Enquiry, Review
+│   ├── routes/                    # Express routers
+│   ├── seeds/seed.js              # Idempotent database seeder
+│   ├── utils/                     # AppError, asyncHandler, emailTemplates, validators
+│   ├── .env.example
+│   ├── package.json
+│   └── server.js
+├── .env.example
+└── vite.config.ts                 # Proxies /api and /uploads to localhost:5000
+```
 
-🎨 Services Offered
+---
 
-Home Interiors
+## Quick Start (Local Development)
 
-Modular Kitchens
+### Prerequisites
+- Node.js 18+ (tested on Node v22)
+- MongoDB running locally on `mongodb://127.0.0.1:27017` (or a MongoDB Atlas URI)
 
-Office Design & Planning
+### 1. Setup & Run Backend
+```bash
+cd backend
+npm install
+cp .env.example .env    # Update JWT_SECRET, MONGODB_URI, optional Cloudinary/SMTP
+npm run seed            # Seeds admin user, 6 services, 8 projects, 4 reviews
+npm run dev             # Starts API on http://localhost:5000
+```
 
-Renovation & Remodeling
+**Default Seeded Admin Account** *(change immediately in production via `.env`)*:
+- **Email:** `admin@sapnonkakona.com`
+- **Password:** `Admin@123456`
 
-Space Planning Consultation
+### 2. Setup & Run Frontend
+In a separate terminal from the project root (`sapnon-ka-dazzle/`):
+```bash
+npm install
+npm run dev             # Starts Vite on http://localhost:8080 (proxies /api -> :5000)
+```
 
-360° Virtual Design Previews
+---
 
-🧭 Pages & Routes
+## API Reference
 
-/ – Home (hero, services, portfolio, reviews)
+| Area | Method & Endpoint | Access | Description |
+|------|-------------------|--------|-------------|
+| Health | `GET /api/health` | Public | Server & storage mode status |
+| Auth | `POST /api/auth/register` | Public | Register customer account |
+| Auth | `POST /api/auth/login` | Public | Login & receive JWT |
+| Auth | `POST /api/auth/forgot-password` | Public | Request password reset link |
+| Auth | `POST /api/auth/reset-password/:token` | Public | Set new password using token |
+| Auth | `GET / PATCH /api/auth/me` | Auth | View/update current user profile |
+| Auth | `PATCH /api/auth/change-password` | Auth | Change password |
+| Projects | `GET /api/projects` | Public | List/filter/search projects |
+| Projects | `GET /api/projects/:slug` | Public | Get single project details |
+| Projects | `POST / PUT / DELETE /api/projects` | Admin | Manage projects & image uploads |
+| Projects | `DELETE /api/projects/:id/images/:imageId` | Admin | Delete single image |
+| Services | `GET /api/services` | Public | List active services |
+| Services | `GET /api/services/:slug` | Public | Get service details |
+| Services | `POST / PUT / DELETE /api/services` | Admin | Manage services |
+| Bookings | `POST /api/consultations` | Public/Auth | Create consultation booking |
+| Bookings | `GET /api/consultations/my` | Auth | Customer's bookings |
+| Bookings | `GET / PATCH /:id/status / DELETE /api/consultations` | Admin | Manage all bookings |
+| Enquiries | `POST /api/enquiries` | Public/Auth | Contact / newsletter enquiry |
+| Enquiries | `POST /api/enquiries/custom-design` | Public/Auth | Upload custom design + files |
+| Enquiries | `GET /api/enquiries/my` | Auth | Customer's enquiries |
+| Enquiries | `GET / PATCH /:id / DELETE /api/enquiries` | Admin | Manage enquiries |
+| Reviews | `GET /api/reviews` | Public | List approved reviews |
+| Reviews | `POST /api/reviews` | Public/Auth | Submit review (pending approval) |
+| Reviews | `GET /api/reviews/my` | Auth | Customer's submitted reviews |
+| Reviews | `GET /admin/all, PATCH /:id, DELETE /:id` | Admin | Moderate testimonials |
+| Admin | `GET /api/admin/stats` | Admin | Dashboard stats & chart data |
+| Admin | `GET /api/admin/users`, `PATCH /api/admin/users/:id` | Admin | View & toggle users |
+| Utility | `POST /api/calculator/estimate` | Public | Calculate price estimate |
+| Utility | `POST /api/chat` | Public | Virtual design assistant |
 
-/services/* – Service detail pages
+---
 
-/portfolio/* – Project showcase pages
+## Deployment Guide
 
-/booking – Booking form
+### Backend (Render / Railway / VPS)
+1. Deploy the `backend/` directory with start command `npm start`.
+2. Set environment variables from `backend/.env.example`:
+   - `NODE_ENV=production`
+   - `MONGODB_URI=<MongoDB Atlas SRV connection string>`
+   - `JWT_SECRET=<strong random 32+ char secret>`
+   - `CLIENT_URL=<your deployed frontend URL, e.g. https://sapnonkakona.vercel.app>`
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` *(strongly recommended in production so uploads persist across restarts)*
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`
+3. Run `npm run seed` once against the production database.
 
-☁️ Deployment
+### Frontend (Vercel / Netlify / Cloudflare Pages)
+1. Build command: `npm run build`, output directory: `dist`.
+2. Set environment variable: `VITE_API_URL=https://<your-backend-domain>/api`.
+3. Configure SPA fallback rewrite (`/* -> /index.html`).
 
-You can deploy this project using any modern hosting platform such as:
+---
 
-Netlify
-
-Vercel
-
-GitHub Pages
-
-AWS Amplify
-
-Cloudflare Pages
-
-Build for Deployment
-npm run build
-
-
-Upload the dist/ folder to your hosting provider.
-
-🤝 Contributing
-
-Contributions are welcome!
-
-Guidelines
-
-Follow TypeScript best practices
-
-Maintain consistent structure and naming
-
-Use ESLint for code quality
-
-Write clear commit messages
-
-📄 License
-
-This project is private and proprietary to Sapnon Ka Kona.
-
-📞 Contact
-
-For interior design inquiries or project collaboration:
-
-Use the booking form on the website
-
-Chat with our integrated AI assistant
-
-Sapnon Ka Kona – Transforming Spaces, Creating Dreams ✨
+## License
+Private and proprietary to **Sapnon Ka Kona**.

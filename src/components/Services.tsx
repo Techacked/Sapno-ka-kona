@@ -1,55 +1,21 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Home, Utensils, Briefcase, Wrench, Layout, View } from "lucide-react";
-
-
-const services = [
-  {
-    icon: Home,
-    title: "Home Interiors",
-    description: "Transform your house into a dream home with our bespoke interior design solutions.",
-    path: "/services/home-interiors",
-    details: "Our home interior services include living room design, bedroom design, dining room setup, and complete home makeovers. We focus on creating spaces that reflect your personality while ensuring maximum comfort and functionality."
-  },
-  {
-    icon: Utensils,
-    title: "Modular Kitchen",
-    description: "Modern, functional kitchens designed for your lifestyle and cooking needs.",
-    path: "/services/modular-kitchen",
-    details: "We design and install premium modular kitchens with smart storage solutions, high-quality materials, and contemporary designs. Our kitchens are built to last and make cooking a delightful experience."
-  },
-  {
-    icon: Briefcase,
-    title: "Office Design",
-    description: "Create productive and inspiring workspaces for your business.",
-    path: "/services/office-design",
-    details: "From corporate offices to home offices, we design spaces that boost productivity and reflect your brand identity. Our designs incorporate ergonomic furniture, proper lighting, and efficient space utilization."
-  },
-  {
-    icon: Wrench,
-    title: "Renovation",
-    description: "Give your existing space a fresh new look with our renovation services.",
-    path: "/services/renovation",
-    details: "Whether it's a complete overhaul or minor updates, our renovation services breathe new life into your spaces. We handle everything from planning to execution, ensuring minimal disruption to your daily life."
-  },
-  {
-    icon: Layout,
-    title: "Space Planning",
-    description: "Optimize your space with intelligent layout and design planning.",
-    path: "/services/space-planning",
-    details: "Our space planning services ensure every square foot of your property is utilized efficiently. We create functional layouts that enhance flow, maximize storage, and improve the overall aesthetics of your space."
-  },
-  {
-    icon: View,
-    title: "360° Visible Design",
-    description: "Experience your space in immersive 360-degree virtual reality before construction.",
-    path: "/services/360-visible-design",
-    details: "coming-soon"
-  }
-];
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest, type Service } from "@/lib/api";
+import { getServiceIcon } from "@/lib/icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 export const Services = () => {
   const navigate = useNavigate();
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["services"],
+    queryFn: () => apiRequest<{ success: boolean; services: Service[] }>("/services"),
+    staleTime: 60_000,
+  });
+
+  const services = data?.services || [];
 
   return (
     <section id="services" className="py-20 bg-card">
@@ -68,34 +34,55 @@ export const Services = () => {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((service, index) => (
-            <motion.div
-              key={service.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              onClick={() => navigate(service.path)}
-              className="group cursor-pointer bg-background rounded-2xl p-8 shadow-soft hover:shadow-elegant hover:bg-secondary/10 transition-smooth border border-primary/10"
-            >
-              <div className="mb-6 w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center group-hover:scale-110 transition-bounce">
-                <service.icon className="w-8 h-8 text-foreground" />
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, idx) => (
+              <div key={idx} className="bg-background rounded-2xl p-8 border border-primary/10">
+                <Skeleton className="w-16 h-16 rounded-2xl mb-6" />
+                <Skeleton className="h-7 w-2/3 mb-3" />
+                <Skeleton className="h-4 w-full mb-2" />
+                <Skeleton className="h-4 w-4/5" />
               </div>
-              <h3 className="text-2xl font-heading font-semibold mb-3">
-                {service.title}
-              </h3>
-              <p className="text-muted-foreground">
-                {service.description}
-              </p>
-              <div className="mt-4 text-primary font-medium group-hover:translate-x-2 transition-smooth inline-block">
-                Learn more →
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Navigation to individual service pages handled on click */}
+            ))}
+          </div>
+        ) : isError ? (
+          <div role="alert" className="text-center py-16 text-destructive">
+            <p>{error instanceof Error ? error.message : "Services could not be loaded."}</p>
+            <Button variant="link" onClick={() => refetch()} className="mt-2">
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {services.map((service, index) => {
+              const Icon = getServiceIcon(service.icon);
+              return (
+                <motion.div
+                  key={service._id || service.slug}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  onClick={() => navigate(`/services/${service.slug}`)}
+                  className="group cursor-pointer bg-background rounded-2xl p-8 shadow-soft hover:shadow-elegant hover:bg-secondary/10 transition-smooth border border-primary/10"
+                >
+                  <div className="mb-6 w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center group-hover:scale-110 transition-bounce">
+                    <Icon className="w-8 h-8 text-foreground" />
+                  </div>
+                  <h3 className="text-2xl font-heading font-semibold mb-3">
+                    {service.title}
+                  </h3>
+                  <p className="text-muted-foreground">
+                    {service.description}
+                  </p>
+                  <div className="mt-4 text-primary font-medium group-hover:translate-x-2 transition-smooth inline-block">
+                    {service.isComingSoon ? "Preview →" : "Learn more →"}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

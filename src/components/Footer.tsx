@@ -1,15 +1,37 @@
-import { motion } from "framer-motion";
-import { Facebook, Instagram, Twitter, Mail, Phone, MapPin } from "lucide-react";
+import { useState } from "react";
+import { Facebook, Instagram, Twitter, Mail, Phone, MapPin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { apiRequest } from "@/lib/api";
 
 export const Footer = () => {
-  const handleNewsletter = (e: React.FormEvent) => {
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Subscribed successfully!", {
-      description: "Thank you for subscribing to our newsletter"
-    });
+    if (!email.trim()) return;
+    setSubmitting(true);
+    try {
+      const res = await apiRequest<{ success: boolean; message: string }>("/enquiries", {
+        method: "POST",
+        body: JSON.stringify({
+          type: "newsletter",
+          email: email.trim(),
+          subject: "Quick Query from Footer",
+          message: "Customer requested a callback / design follow-up via the footer query form.",
+        }),
+      });
+      toast.success("Subscribed successfully!", {
+        description: res.message || "Thank you for contacting Sapnon Ka Kona.",
+      });
+      setEmail("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send query.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const scrollToTop = () => {
@@ -18,11 +40,11 @@ export const Footer = () => {
 
   const handleQuickLink = (link: string) => {
     const sectionMap: Record<string, string> = {
-      "Services": "#services",
-      "Portfolio": "#portfolio",
-      "Reviews": "#reviews",
-      "Calculator": "#calculator",
-      "Book Now": "#booking"
+      Services: "#services",
+      Portfolio: "#portfolio",
+      Reviews: "#reviews",
+      Calculator: "#calculator",
+      "Book Now": "#booking",
     };
     const sectionId = sectionMap[link];
     if (sectionId) {
@@ -45,23 +67,23 @@ export const Footer = () => {
             <p className="text-muted-foreground mb-4">
               Transform your space into a dream with our premium interior design services.
             </p>
-              <div className="flex gap-3">
-                <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
-                  <Facebook className="w-4 h-4" />
-                </Button>
-                <a
-                  href="https://www.instagram.com/sapnonkakona/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Sapnon Ka Kona on Instagram"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-primary/20 hover:bg-primary/10 text-current"
-                >
-                  <Instagram className="w-4 h-4" />
-                </a>
-                <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
-                  <Twitter className="w-4 h-4" />
-                </Button>
-              </div>
+            <div className="flex gap-3">
+              <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
+                <Facebook className="w-4 h-4" />
+              </Button>
+              <a
+                href="https://www.instagram.com/sapnonkakona/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Sapnon Ka Kona on Instagram"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-primary/20 hover:bg-primary/10 text-current"
+              >
+                <Instagram className="w-4 h-4" />
+              </a>
+              <Button variant="outline" size="icon" className="border-primary/20 hover:bg-primary/10">
+                <Twitter className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
 
           {/* Quick Links */}
@@ -70,7 +92,7 @@ export const Footer = () => {
             <ul className="space-y-2">
               {["Services", "Portfolio", "Reviews", "Calculator", "Book Now"].map((link) => (
                 <li key={link}>
-                  <button 
+                  <button
                     onClick={() => handleQuickLink(link)}
                     className="text-muted-foreground hover:text-primary transition-smooth"
                   >
@@ -95,28 +117,32 @@ export const Footer = () => {
               </li>
               <li className="flex items-center gap-2 text-muted-foreground">
                 <MapPin className="w-4 h-4 text-primary" />
-                delhi, India
+                Delhi, India
               </li>
             </ul>
           </div>
 
-          {/* Newsletter */}
+          {/* Newsletter / Query */}
           <div>
             <h4 className="font-heading font-semibold text-lg mb-4">Send query</h4>
             <p className="text-muted-foreground mb-4">
-              Send us your interior design ideas or questions, and we'll get back to you. 
+              Send us your interior design ideas or questions, and we'll get back to you.
             </p>
             <form onSubmit={handleNewsletter} className="space-y-2">
               <Input
                 type="email"
                 placeholder="Your email"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="bg-input border-primary/20"
               />
               <Button
                 type="submit"
+                disabled={submitting}
                 className="w-full bg-primary hover:bg-primary/90 text-foreground"
               >
+                {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Send
               </Button>
             </form>
@@ -126,7 +152,7 @@ export const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-primary/20 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-muted-foreground text-sm">
-            © 2025 Sapnon Ka Kona. All rights reserved.
+            © {new Date().getFullYear()} Sapnon Ka Kona. All rights reserved.
           </p>
           <Button
             onClick={scrollToTop}
