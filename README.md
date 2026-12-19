@@ -6,7 +6,7 @@ A complete full-stack web application for **Sapnon Ka Kona**, combining the exis
 
 ## Tech Stack
 
-### Frontend (`./`)
+### Frontend (`./frontend`)
 - **React 18 + TypeScript + Vite 5**
 - **Tailwind CSS + shadcn/ui (Radix UI)**
 - **React Router DOM v6**
@@ -58,32 +58,32 @@ A complete full-stack web application for **Sapnon Ka Kona**, combining the exis
 
 ```text
 sapnon-ka-dazzle/
-├── public/images/                 # Static studio images
-├── src/
-│   ├── components/                # UI components connected to live APIs
-│   ├── contexts/AuthContext.tsx   # JWT auth state management
-│   ├── lib/api.ts                 # Centralized fetch client + types
-│   ├── lib/icons.ts               # Lucide icon resolver for DB services
-│   └── pages/
-│       ├── Index.tsx              # Main landing page
-│       ├── CustomerDashboard.tsx  # Protected customer portal (/dashboard)
-│       ├── AdminDashboard.tsx     # Protected admin portal (/admin)
-│       ├── ResetPassword.tsx      # Password reset page
-│       ├── portfolio/             # Dynamic ProjectDetail + CustomDecorProject
-│       └── services/              # Dynamic ServiceDetail
-├── backend/
-│   ├── config/                    # db.js, cloudinary.js, mailer.js
-│   ├── controllers/               # Route business logic
-│   ├── middleware/                # auth.js, upload.js, validate.js, errorHandler.js
-│   ├── models/                    # User, Project, Service, Consultation, Enquiry, Review
-│   ├── routes/                    # Express routers
-│   ├── seeds/seed.js              # Idempotent database seeder
-│   ├── utils/                     # AppError, asyncHandler, emailTemplates, validators
-│   ├── .env.example
-│   ├── package.json
-│   └── server.js
-├── .env.example
-└── vite.config.ts                 # Proxies /api and /uploads to localhost:5000
+|-- .gitignore
+|-- README.md
+|-- TODO.md
+|-- frontend/
+|   |-- public/ (images/, favicon.ico, robots.txt)
+|   |-- src/
+|   |   |-- assets/
+|   |   |-- components/ (including ui/)
+|   |   |-- contexts/
+|   |   |-- hooks/
+|   |   |-- lib/ (api.ts, icons.ts, utils.ts)
+|   |   |-- pages/ (including portfolio/ and services/)
+|   |   |-- App.tsx, App.css, main.tsx, index.css, vite-env.d.ts
+|   |-- .env.example, index.html, components.json
+|   |-- package.json, package-lock.json, bun.lockb
+|   |-- eslint.config.js, postcss.config.js, tailwind.config.ts, vite.config.ts
+|   |-- tsconfig.json, tsconfig.app.json, tsconfig.node.json
+|-- backend/
+    |-- config/ (MongoDB, Cloudinary, mail)
+    |-- controllers/
+    |-- middleware/
+    |-- models/
+    |-- routes/
+    |-- seeds/seed.js
+    |-- utils/
+    |-- .env.example, package.json, package-lock.json, server.js
 ```
 
 ---
@@ -97,24 +97,25 @@ sapnon-ka-dazzle/
 ### 1. Setup & Run Backend
 ```bash
 cd backend
-npm install
-cp .env.example .env    # Update JWT_SECRET, MONGODB_URI, optional Cloudinary/SMTP
-npm run seed            # Seeds admin user, 6 services, 8 projects, 4 reviews
+npm ci
+[ -f .env ] || cp .env.example .env  # Bash, first setup only
+# npm run seed          # Optional for a new database. Seeds admin user, 6 services, 8 projects, 4 reviews
 npm run dev             # Starts API on http://localhost:5000
 ```
 
-**Default Seeded Admin Account** *(change immediately in production via `.env`)*:
-- **Email:** `admin@sapnonkakona.com`
-- **Password:** `Admin@123456`
+Keep any existing `backend/.env`. On first setup in PowerShell, run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` inside backend. Configure MONGODB_URI, JWT_SECRET and CLIENT_URL before startup. Set ADMIN_EMAIL and ADMIN_PASSWORD before optional seeding.
 
 ### 2. Setup & Run Frontend
 In a separate terminal from the project root (`sapnon-ka-dazzle/`):
 ```bash
-npm install
+cd frontend
+npm ci
 npm run dev             # Starts Vite on http://localhost:8080 (proxies /api -> :5000)
 ```
 
 ---
+
+Leave VITE_API_URL unset locally to proxy /api and /uploads. Use frontend/.env for public Vite settings only. Inside frontend run `npx tsc -p tsconfig.app.json`, `npx tsc -p tsconfig.node.json`, `npm run lint`, `npm run build` and `npm run preview`. Use frontend/dist for deployment. The backend runs directly on Node.js.
 
 ## API Reference
 
@@ -155,7 +156,7 @@ npm run dev             # Starts Vite on http://localhost:8080 (proxies /api -> 
 ## Deployment Guide
 
 ### Backend (Render / Railway / VPS)
-1. Deploy the `backend/` directory with start command `npm start`.
+1. Deploy the `backend/` directory with install command `npm ci` and start command `npm start`.
 2. Set environment variables from `backend/.env.example`:
    - `NODE_ENV=production`
    - `MONGODB_URI=<MongoDB Atlas SRV connection string>`
@@ -163,10 +164,10 @@ npm run dev             # Starts Vite on http://localhost:8080 (proxies /api -> 
    - `CLIENT_URL=<your deployed frontend URL, e.g. https://sapnonkakona.vercel.app>`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` *(strongly recommended in production so uploads persist across restarts)*
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`
-3. Run `npm run seed` once against the production database.
+3. Seed only when initializing a new database with explicit admin credentials.
 
 ### Frontend (Vercel / Netlify / Cloudflare Pages)
-1. Build command: `npm run build`, output directory: `dist`.
+1. Set the root directory to `frontend/` and install with `npm ci`. Build command: `npm run build`, output directory: `dist`.
 2. Set environment variable: `VITE_API_URL=https://<your-backend-domain>/api`.
 3. Configure SPA fallback rewrite (`/* -> /index.html`).
 
