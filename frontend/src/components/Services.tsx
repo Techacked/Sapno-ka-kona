@@ -11,7 +11,13 @@ export const Services = () => {
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["services"],
-    queryFn: () => apiRequest<{ success: boolean; services: Service[] }>("/services"),
+    queryFn: async () => {
+      const result = await apiRequest<{ success: boolean; services: Service[] }>("/services");
+      if (!result?.success || !Array.isArray(result.services)) {
+        throw new Error("Services could not be loaded.");
+      }
+      return result;
+    },
     staleTime: 60_000,
   });
 

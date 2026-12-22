@@ -26,14 +26,18 @@ export const Portfolio = () => {
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["projects", selectedCategory, searchQuery],
-    queryFn: () => {
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "All") params.set("category", selectedCategory);
       if (searchQuery.trim()) params.set("search", searchQuery.trim());
       const qs = params.toString();
-      return apiRequest<{ success: boolean; projects: Project[] }>(
+      const result = await apiRequest<{ success: boolean; projects: Project[] }>(
         `/projects${qs ? `?${qs}` : ""}`
       );
+      if (!result?.success || !Array.isArray(result.projects)) {
+        throw new Error("Projects could not be loaded.");
+      }
+      return result;
     },
     staleTime: 30_000,
   });

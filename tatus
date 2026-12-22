@@ -1,0 +1,267 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/seeds/seed.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/Portfolio.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/Services.tsx', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 7f53053..9afad7d 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -99,11 +99,11 @@[m [msapnon-ka-dazzle/[m
+ cd backend[m
+ npm ci[m
+ [ -f .env ] || cp .env.example .env  # Bash, first setup only[m
+[31m-# npm run seed          # Optional for a new database. Seeds admin user, 6 services, 8 projects, 4 reviews[m
+[32m+[m[32mnpm run seed            # Read-only preview after configuring the seed target[m
+ npm run dev             # Starts API on http://localhost:5000[m
+ ```[m
+ [m
+[31m-Keep any existing `backend/.env`. On first setup in PowerShell, run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` inside backend. Configure MONGODB_URI, JWT_SECRET and CLIENT_URL before startup. Set ADMIN_EMAIL and ADMIN_PASSWORD before optional seeding.[m
+[32m+[m[32mKeep any existing `backend/.env`. On first setup in PowerShell, run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` inside backend. Configure MONGODB_URI, JWT_SECRET and CLIENT_URL before startup. For seeding, set SEED_EXPECTED_HOST (URI hostname including any port) and SEED_EXPECTED_DB independently from the intended deployment. An omitted database path normally selects test. Preview with `npm run seed`. After verifying the target, `npm run seed -- --apply` inserts missing services and projects by slug. Existing drafts and inactive services stay hidden. Add `--create-admin` to both commands only for explicit admin setup with ADMIN_EMAIL and a random ADMIN_PASSWORD (16+ characters, up to 72 bytes). Sample reviews require `--local-reviews` on loopback in development or test.[m
+ [m
+ ### 2. Setup & Run Frontend[m
+ In a separate terminal from the project root (`sapnon-ka-dazzle/`):[m
+[36m@@ -164,7 +164,7 @@[m [mLeave VITE_API_URL unset locally to proxy /api and /uploads. Use frontend/.env f[m
+    - `CLIENT_URL=<your deployed frontend URL, e.g. https://sapnonkakona.vercel.app>`[m
+    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` *(strongly recommended in production so uploads persist across restarts)*[m
+    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`[m
+[31m-3. Seed only when initializing a new database with explicit admin credentials.[m
+[32m+[m[32m3. Preview and approve any missing content separately. Never run the seed as a build or start command.[m
+ [m
+ ### Frontend (Vercel / Netlify / Cloudflare Pages)[m
+ 1. Set the root directory to `frontend/` and install with `npm ci`. Build command: `npm run build`, output directory: `dist`.[m
+[1mdiff --git a/backend/.env.example b/backend/.env.example[m
+[1mindex f0c0d3a..21a36dd 100644[m
+[1m--- a/backend/.env.example[m
+[1m+++ b/backend/.env.example[m
+[36m@@ -26,7 +26,10 @@[m [mSMTP_PASS=[m
+ EMAIL_FROM=Sapnon Ka Kona <info@sapnonkakona.com>[m
+ ADMIN_NOTIFICATION_EMAIL=info@sapnonkakona.com[m
+ [m
+[31m-# Seeded Default Admin Account (change immediately in production)[m
+[31m-ADMIN_NAME=Admin[m
+[31m-ADMIN_EMAIL=admin@sapnonkakona.com[m
+[31m-ADMIN_PASSWORD=Admin@123456[m
+[32m+[m[32m# Optional seed settings. Match the host (including port) and database independently.[m
+[32m+[m[32mSEED_EXPECTED_HOST=[m
+[32m+[m[32mSEED_EXPECTED_DB=[m
+[32m+[m[32m# Only used to create a new admin with --create-admin. Use a random password.[m
+[32m+[m[32mADMIN_NAME=[m
+[32m+[m[32mADMIN_EMAIL=[m
+[32m+[m[32mADMIN_PASSWORD=[m
+[1mdiff --git a/backend/seeds/seed.js b/backend/seeds/seed.js[m
+[1mindex 6d57bb1..509ed10 100644[m
+[1m--- a/backend/seeds/seed.js[m
+[1m+++ b/backend/seeds/seed.js[m
+[36m@@ -1,6 +1,5 @@[m
+ import "dotenv/config";[m
+ import mongoose from "mongoose";[m
+[31m-import { connectDB } from "../config/db.js";[m
+ import { User } from "../models/User.js";[m
+ import { Service } from "../models/Service.js";[m
+ import { Project } from "../models/Project.js";[m
+[36m@@ -409,63 +408,100 @@[m [mconst reviewsSeed = [[m
+   },[m
+ ];[m
+ [m
+[31m-const seed = async () => {[m
+[31m-  await connectDB();[m
+[32m+[m[32mconst args = process.argv.slice(2);[m
+[32m+[m[32mconst apply = args.includes("--apply");[m
+[32m+[m[32mconst createAdmin = args.includes("--create-admin");[m
+[32m+[m[32mconst sampleReviews = args.includes("--local-reviews");[m
+ [m
+[31m-  // 1. Seed default Admin user[m
+[31m-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@sapnonkakona.com").toLowerCase();[m
+[31m-  const adminPassword = process.env.ADMIN_PASSWORD || "Admin@123456";[m
+[31m-  const adminName = process.env.ADMIN_NAME || "Admin";[m
+[31m-[m
+[31m-  let admin = await User.findOne({ email: adminEmail });[m
+[31m-  if (!admin) {[m
+[31m-    admin = await User.create({[m
+[31m-      name: adminName,[m
+[31m-      email: adminEmail,[m
+[31m-      password: adminPassword,[m
+[31m-      role: "admin",[m
+[31m-      phone: "+91 9821713659",[m
+[31m-      city: "Delhi",[m
+[31m-    });[m
+[31m-    console.log(`Created admin user: ${adminEmail}`);[m
+[31m-  } else {[m
+[31m-    console.log(`Admin user already exists: ${adminEmail}`);[m
+[32m+[m[32mfunction check(condition, message) {[m
+[32m+[m[32m  if (!condition) {[m
+[32m+[m[32m    console.error(message);[m
+[32m+[m[32m    throw new Error("Seed check failed");[m
+   }[m
+[32m+[m[32m}[m
+ [m
+[31m-  // 2. Seed Services (idempotent upsert by slug)[m
+[31m-  for (const service of servicesSeed) {[m
+[31m-    await Service.findOneAndUpdate([m
+[31m-      { slug: service.slug },[m
+[31m-      { $setOnInsert: service },[m
+[31m-      { upsert: true, new: true }[m
+[31m-    );[m
+[31m-  }[m
+[31m-  console.log(`Seeded ${servicesSeed.length} services.`);[m
+[32m+[m[32masync function plan(Model, rows) {[m
+[32m+[m[32m  const slugs = rows.map(row => row.slug);[m
+[32m+[m[32m  check(new Set(slugs).size === rows.length, "Duplicate seed slug.");[m
+[32m+[m[32m  const existing = await Model.find({ slug: { $in: slugs } }).select("slug status isActive").lean();[m
+[32m+[m[32m  const known = new Set(existing.map(row => row.slug));[m
+[32m+[m[32m  const missing = rows.filter(row => !known.has(row.slug)).map(row => new Model(row));[m
+[32m+[m[32m  for (const doc of missing) await doc.validate();[m
+[32m+[m[32m  const hidden = existing.filter(row => Model === Project ? row.status !== "published" : !row.isActive);[m
+[32m+[m[32m  console.log(Model.collection.name, "missing:", missing.length, "preserved:", existing.length, "hidden:", hidden.length);[m
+[32m+[m[32m  if (missing.length) console.log("Missing slugs:", missing.map(doc => doc.slug).join(", "));[m
+[32m+[m[32m  return missing;[m
+[32m+[m[32m}[m
+ [m
+[31m-  // 3. Seed Projects (idempotent upsert by slug)[m
+[31m-  for (const project of projectsSeed) {[m
+[31m-    await Project.findOneAndUpdate([m
+[31m-      { slug: project.slug },[m
+[31m-      { $setOnInsert: { ...project, createdBy: admin._id } },[m
+[31m-      { upsert: true, new: true }[m
+[32m+[m[32masync function insertMissing(Model, docs) {[m
+[32m+[m[32m  let count = 0;[m
+[32m+[m[32m  for (const doc of docs) {[m
+[32m+[m[32m    const now = new Date();[m
+[32m+[m[32m    // Keep even updatedAt unchanged if another writer inserted this slug since preview.[m
+[32m+[m[32m    const result = await Model.collection.updateOne([m
+[32m+[m[32m      { slug: doc.slug },[m
+[32m+[m[32m      { $setOnInsert: { ...doc.toObject(), createdAt: now, updatedAt: now, __v: 0 } },[m
+[32m+[m[32m      { upsert: true }[m
+     );[m
+[32m+[m[32m    count += result.upsertedCount;[m
+   }[m
+[31m-  console.log(`Seeded ${projectsSeed.length} portfolio projects.`);[m
+[32m+[m[32m  console.log(Model.collection.name, "inserted:", count);[m
+[32m+[m[32m}[m
+ [m
+[31m-  // 4. Seed Reviews (only insert if none exist yet so we don't duplicate)[m
+[31m-  const existingReviewCount = await Review.countDocuments();[m
+[31m-  if (existingReviewCount === 0) {[m
+[31m-    await Review.insertMany(reviewsSeed.map((r) => ({ ...r, approvedBy: admin._id })));[m
+[31m-    console.log(`Seeded ${reviewsSeed.length} customer reviews.`);[m
+[31m-  } else {[m
+[31m-    console.log(`Reviews already exist (${existingReviewCount}), skipping.`);[m
+[32m+[m[32masync function seed() {[m
+[32m+[m[32m  check(args.every(arg => ["--apply", "--create-admin", "--local-reviews"].includes(arg)), "Unknown seed option.");[m
+[32m+[m[32m  const { MONGODB_URI, SEED_EXPECTED_HOST, SEED_EXPECTED_DB, NODE_ENV } = process.env;[m
+[32m+[m[32m  check(MONGODB_URI, "Missing MONGODB_URI.");[m
+[32m+[m[32m  const target = new URL(MONGODB_URI);[m
+[32m+[m[32m  const host = target.host.toLowerCase();[m
+[32m+[m[32m  check(["mongodb:", "mongodb+srv:"].includes(target.protocol) && host, "Invalid MongoDB target.");[m
+[32m+[m[32m  check(SEED_EXPECTED_HOST?.toLowerCase() === host, "SEED_EXPECTED_HOST must match the URI host, including any port.");[m
+[32m+[m[32m  check(SEED_EXPECTED_DB && !["admin", "config", "local"].includes(SEED_EXPECTED_DB),[m
+[32m+[m[32m    "Set SEED_EXPECTED_DB to the intended application database.");[m
+[32m+[m[32m  check(!sampleReviews || (["development", "test"].includes(NODE_ENV) &&[m
+[32m+[m[32m    target.protocol === "mongodb:" && ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)),[m
+[32m+[m[32m    "Sample reviews require a local development or test database.");[m
+[32m+[m
+[32m+[m[32m  // Prevent Mongoose from issuing DDL during a preview or before target verification.[m
+[32m+[m[32m  await mongoose.connect(MONGODB_URI, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 15000 });[m
+[32m+[m[32m  const db = mongoose.connection.db;[m
+[32m+[m[32m  check(db.databaseName === SEED_EXPECTED_DB, "Connected database differs from SEED_EXPECTED_DB.");[m
+[32m+[m[32m  console.log(apply ? "Apply" : "Read-only preview", "Verified database:", db.databaseName, "Host matched.");[m
+[32m+[m[32m  const services = await plan(Service, servicesSeed);[m
+[32m+[m[32m  const projects = await plan(Project, projectsSeed);[m
+[32m+[m[32m  const reviews = sampleReviews && !(await Review.exists({})) ? reviewsSeed.map(row => new Review(row)) : [];[m
+[32m+[m[32m  for (const review of reviews) await review.validate();[m
+[32m+[m
+[32m+[m[32m  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();[m
+[32m+[m[32m  check(!createAdmin || email, "Set ADMIN_EMAIL to create an admin.");[m
+[32m+[m[32m  let admin = createAdmin ? await User.findOne({ email }) : await User.findOne({ role: "admin" });[m
+[32m+[m[32m  if (createAdmin && admin) check(admin.role === "admin", "Email belongs to a non-admin. No account changes allowed.");[m
+[32m+[m[32m  if (createAdmin && !admin) {[m
+[32m+[m[32m    const password = process.env.ADMIN_PASSWORD;[m
+[32m+[m[32m    check(password?.trim().length >= 16 && Buffer.byteLength(password) <= 72 &&[m
+[32m+[m[32m      new Set(password).size >= 8 && password.toLowerCase() !== email,[m
+[32m+[m[32m      "Use a randomly generated ADMIN_PASSWORD of at least 16 characters, at most 72 bytes.");[m
+[32m+[m[32m    admin = new User({ name: process.env.ADMIN_NAME || "Admin", email, password, role: "admin" });[m
+[32m+[m[32m    await admin.validate();[m
+   }[m
+[32m+[m[32m  console.log("New admin:", Boolean(admin?.isNew), "Sample reviews:", reviews.length);[m
+[32m+[m[32m  if (!apply) return console.log("No writes. Use --apply only after confirming the target and plan.");[m
+ [m
+[31m-  await mongoose.disconnect();[m
+[31m-  console.log("Seed completed successfully!");[m
+[31m-};[m
+[32m+[m[32m  if (admin?.isNew) await admin.save(); // User pre-save hook hashes the password.[m
+[32m+[m[32m  for (const project of projects) project.createdBy = admin?._id ?? null;[m
+[32m+[m[32m  await insertMissing(Service, services);[m
+[32m+[m[32m  await insertMissing(Project, projects);[m
+[32m+[m[32m  for (const review of reviews) {[m
+[32m+[m[32m    review.approvedBy = admin?._id ?? null;[m
+[32m+[m[32m    await review.save();[m
+[32m+[m[32m  }[m
+[32m+[m[32m  console.log("Seed complete.");[m
+[32m+[m[32m}[m
+ [m
+[31m-seed().catch((err) => {[m
+[31m-  console.error("Seed error:", err);[m
+[31m-  process.exit(1);[m
+[32m+[m[32mseed().finally(() => mongoose.disconnect()).catch(err => {[m
+[32m+[m[32m  // Driver errors and validation values may contain secrets.[m
+[32m+[m[32m  console.error(err.code === 11000 ? "Unique key conflict. Check existing records." :[m
+[32m+[m[32m    err.name === "ValidationError" ? "Schema validation failed. Check seed fields and admin settings." :[m
+[32m+[m[32m    "Seed stopped. Check target, connectivity, credentials and database permissions.");[m
+[32m+[m[32m  process.exitCode = 1;[m
+ });[m
+[1mdiff --git a/frontend/.env.example b/frontend/.env.example[m
+[1mindex b4f8b03..07d64d2 100644[m
+[1m--- a/frontend/.env.example[m
+[1m+++ b/frontend/.env.example[m
+[36m@@ -1,3 +1,3 @@[m
+ # Optional: override when deploying frontend separately from backend API[m
+ # Leave unset in local dev to use the Vite proxy (/api -> http://localhost:5000)[m
+[31m-VITE_API_URL=http://localhost:5000/api[m
+[32m+[m[32mVITE_API_URL=https://sapno-ka-kona.onrender.com/api[m
+\ No newline at end of file[m
+[1mdiff --git a/frontend/src/components/Portfolio.tsx b/frontend/src/components/Portfolio.tsx[m
+[1mindex b334286..cdf1ded 100644[m
+[1m--- a/frontend/src/components/Portfolio.tsx[m
+[1m+++ b/frontend/src/components/Portfolio.tsx[m
+[36m@@ -26,14 +26,18 @@[m [mexport const Portfolio = () => {[m
+ [m
+   const { data, isLoading, isError, error, refetch } = useQuery({[m
+     queryKey: ["projects", selectedCategory, searchQuery],[m
+[31m-    queryFn: () => {[m
+[32m+[m[32m    queryFn: async () => {[m
+       const params = new URLSearchParams();[m
+       if (selectedCategory !== "All") params.set("category", selectedCategory);[m
+       if (searchQuery.trim()) params.set("search", searchQuery.trim());[m
+       const qs = params.toString();[m
+[31m-      return apiRequest<{ success: boolean; projects: Project[] }>([m
+[32m+[m[32m      const result = await apiRequest<{ success: boolean; projects: Project[] }>([m
+         `/projects${qs ? `?${qs}` : ""}`[m
+       );[m
+[32m+[m[32m      if (!result?.success || !Array.isArray(result.projects)) {[m
+[32m+[m[32m        throw new Error("Projects could not be loaded.");[m
+[32m+[m[32m      }[m
+[32m+[m[32m      return result;[m
+     },[m
+     staleTime: 30_000,[m
+   });[m
+[1mdiff --git a/frontend/src/components/Services.tsx b/frontend/src/components/Services.tsx[m
+[1mindex 7ff0d2a..d014e94 100644[m
+[1m--- a/frontend/src/components/Services.tsx[m
+[1m+++ b/frontend/src/components/Services.tsx[m
+[36m@@ -11,7 +11,13 @@[m [mexport const Services = () => {[m
+ [m
+   const { data, isLoading, isError, error, refetch } = useQuery({[m
+     queryKey: ["services"],[m
+[31m-    queryFn: () => apiRequest<{ success: boolean; services: Service[] }>("/services"),[m
+[32m+[m[32m    queryFn: async () => {[m
+[32m+[m[32m      const result = await apiRequest<{ success: boolean; services: Service[] }>("/services");[m
+[32m+[m[32m      if (!result?.success || !Array.isArray(result.services)) {[m
+[32m+[m[32m        throw new Error("Services could not be loaded.");[m
+[32m+[m[32m      }[m
+[32m+[m[32m      return result;[m
+[32m+[m[32m    },[m
+     staleTime: 60_000,[m
+   });[m
+ [m

@@ -1,6 +1,5 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { connectDB } from "../config/db.js";
 import { User } from "../models/User.js";
 import { Service } from "../models/Service.js";
 import { Project } from "../models/Project.js";
@@ -409,63 +408,100 @@ const reviewsSeed = [
   },
 ];
 
-const seed = async () => {
-  await connectDB();
+const args = process.argv.slice(2);
+const apply = args.includes("--apply");
+const createAdmin = args.includes("--create-admin");
+const sampleReviews = args.includes("--local-reviews");
 
-  // 1. Seed default Admin user
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@sapnonkakona.com").toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || "Admin@123456";
-  const adminName = process.env.ADMIN_NAME || "Admin";
-
-  let admin = await User.findOne({ email: adminEmail });
-  if (!admin) {
-    admin = await User.create({
-      name: adminName,
-      email: adminEmail,
-      password: adminPassword,
-      role: "admin",
-      phone: "+91 9821713659",
-      city: "Delhi",
-    });
-    console.log(`Created admin user: ${adminEmail}`);
-  } else {
-    console.log(`Admin user already exists: ${adminEmail}`);
+function check(condition, message) {
+  if (!condition) {
+    console.error(message);
+    throw new Error("Seed check failed");
   }
+}
 
-  // 2. Seed Services (idempotent upsert by slug)
-  for (const service of servicesSeed) {
-    await Service.findOneAndUpdate(
-      { slug: service.slug },
-      { $setOnInsert: service },
-      { upsert: true, new: true }
+async function plan(Model, rows) {
+  const slugs = rows.map(row => row.slug);
+  check(new Set(slugs).size === rows.length, "Duplicate seed slug.");
+  const existing = await Model.find({ slug: { $in: slugs } }).select("slug status isActive").lean();
+  const known = new Set(existing.map(row => row.slug));
+  const missing = rows.filter(row => !known.has(row.slug)).map(row => new Model(row));
+  for (const doc of missing) await doc.validate();
+  const hidden = existing.filter(row => Model === Project ? row.status !== "published" : !row.isActive);
+  console.log(Model.collection.name, "missing:", missing.length, "preserved:", existing.length, "hidden:", hidden.length);
+  if (missing.length) console.log("Missing slugs:", missing.map(doc => doc.slug).join(", "));
+  return missing;
+}
+
+async function insertMissing(Model, docs) {
+  let count = 0;
+  for (const doc of docs) {
+    const now = new Date();
+    // Keep even updatedAt unchanged if another writer inserted this slug since preview.
+    const result = await Model.collection.updateOne(
+      { slug: doc.slug },
+      { $setOnInsert: { ...doc.toObject(), createdAt: now, updatedAt: now, __v: 0 } },
+      { upsert: true }
     );
+    count += result.upsertedCount;
   }
-  console.log(`Seeded ${servicesSeed.length} services.`);
+  console.log(Model.collection.name, "inserted:", count);
+}
 
-  // 3. Seed Projects (idempotent upsert by slug)
-  for (const project of projectsSeed) {
-    await Project.findOneAndUpdate(
-      { slug: project.slug },
-      { $setOnInsert: { ...project, createdBy: admin._id } },
-      { upsert: true, new: true }
-    );
+async function seed() {
+  check(args.every(arg => ["--apply", "--create-admin", "--local-reviews"].includes(arg)), "Unknown seed option.");
+  const { MONGODB_URI, SEED_EXPECTED_HOST, SEED_EXPECTED_DB, NODE_ENV } = process.env;
+  check(MONGODB_URI, "Missing MONGODB_URI.");
+  const target = new URL(MONGODB_URI);
+  const host = target.host.toLowerCase();
+  check(["mongodb:", "mongodb+srv:"].includes(target.protocol) && host, "Invalid MongoDB target.");
+  check(SEED_EXPECTED_HOST?.toLowerCase() === host, "SEED_EXPECTED_HOST must match the URI host, including any port.");
+  check(SEED_EXPECTED_DB && !["admin", "config", "local"].includes(SEED_EXPECTED_DB),
+    "Set SEED_EXPECTED_DB to the intended application database.");
+  check(!sampleReviews || (["development", "test"].includes(NODE_ENV) &&
+    target.protocol === "mongodb:" && ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)),
+    "Sample reviews require a local development or test database.");
+
+  // Prevent Mongoose from issuing DDL during a preview or before target verification.
+  await mongoose.connect(MONGODB_URI, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 15000 });
+  const db = mongoose.connection.db;
+  check(db.databaseName === SEED_EXPECTED_DB, "Connected database differs from SEED_EXPECTED_DB.");
+  console.log(apply ? "Apply" : "Read-only preview", "Verified database:", db.databaseName, "Host matched.");
+  const services = await plan(Service, servicesSeed);
+  const projects = await plan(Project, projectsSeed);
+  const reviews = sampleReviews && !(await Review.exists({})) ? reviewsSeed.map(row => new Review(row)) : [];
+  for (const review of reviews) await review.validate();
+
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  check(!createAdmin || email, "Set ADMIN_EMAIL to create an admin.");
+  let admin = createAdmin ? await User.findOne({ email }) : await User.findOne({ role: "admin" });
+  if (createAdmin && admin) check(admin.role === "admin", "Email belongs to a non-admin. No account changes allowed.");
+  if (createAdmin && !admin) {
+    const password = process.env.ADMIN_PASSWORD;
+    check(password?.trim().length >= 16 && Buffer.byteLength(password) <= 72 &&
+      new Set(password).size >= 8 && password.toLowerCase() !== email,
+      "Use a randomly generated ADMIN_PASSWORD of at least 16 characters, at most 72 bytes.");
+    admin = new User({ name: process.env.ADMIN_NAME || "Admin", email, password, role: "admin" });
+    await admin.validate();
   }
-  console.log(`Seeded ${projectsSeed.length} portfolio projects.`);
+  console.log("New admin:", Boolean(admin?.isNew), "Sample reviews:", reviews.length);
+  if (!apply) return console.log("No writes. Use --apply only after confirming the target and plan.");
 
-  // 4. Seed Reviews (only insert if none exist yet so we don't duplicate)
-  const existingReviewCount = await Review.countDocuments();
-  if (existingReviewCount === 0) {
-    await Review.insertMany(reviewsSeed.map((r) => ({ ...r, approvedBy: admin._id })));
-    console.log(`Seeded ${reviewsSeed.length} customer reviews.`);
-  } else {
-    console.log(`Reviews already exist (${existingReviewCount}), skipping.`);
+  if (admin?.isNew) await admin.save(); // User pre-save hook hashes the password.
+  for (const project of projects) project.createdBy = admin?._id ?? null;
+  await insertMissing(Service, services);
+  await insertMissing(Project, projects);
+  for (const review of reviews) {
+    review.approvedBy = admin?._id ?? null;
+    await review.save();
   }
+  console.log("Seed complete.");
+}
 
-  await mongoose.disconnect();
-  console.log("Seed completed successfully!");
-};
-
-seed().catch((err) => {
-  console.error("Seed error:", err);
-  process.exit(1);
+seed().finally(() => mongoose.disconnect()).catch(err => {
+  // Driver errors and validation values may contain secrets.
+  console.error(err.code === 11000 ? "Unique key conflict. Check existing records." :
+    err.name === "ValidationError" ? "Schema validation failed. Check seed fields and admin settings." :
+    "Seed stopped. Check target, connectivity, credentials and database permissions.");
+  process.exitCode = 1;
 });

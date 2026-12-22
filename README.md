@@ -99,11 +99,11 @@ sapnon-ka-dazzle/
 cd backend
 npm ci
 [ -f .env ] || cp .env.example .env  # Bash, first setup only
-# npm run seed          # Optional for a new database. Seeds admin user, 6 services, 8 projects, 4 reviews
+npm run seed            # Read-only preview after configuring the seed target
 npm run dev             # Starts API on http://localhost:5000
 ```
 
-Keep any existing `backend/.env`. On first setup in PowerShell, run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` inside backend. Configure MONGODB_URI, JWT_SECRET and CLIENT_URL before startup. Set ADMIN_EMAIL and ADMIN_PASSWORD before optional seeding.
+Keep any existing `backend/.env`. On first setup in PowerShell, run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` inside backend. Configure MONGODB_URI, JWT_SECRET and CLIENT_URL before startup. For seeding, set SEED_EXPECTED_HOST (URI hostname including any port) and SEED_EXPECTED_DB independently from the intended deployment. An omitted database path normally selects test. Preview with `npm run seed`. After verifying the target, `npm run seed -- --apply` inserts missing services and projects by slug. Existing drafts and inactive services stay hidden. Add `--create-admin` to both commands only for explicit admin setup with ADMIN_EMAIL and a random ADMIN_PASSWORD (16+ characters, up to 72 bytes). Sample reviews require `--local-reviews` on loopback in development or test.
 
 ### 2. Setup & Run Frontend
 In a separate terminal from the project root (`sapnon-ka-dazzle/`):
@@ -164,7 +164,7 @@ Leave VITE_API_URL unset locally to proxy /api and /uploads. Use frontend/.env f
    - `CLIENT_URL=<your deployed frontend URL, e.g. https://sapnonkakona.vercel.app>`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` *(strongly recommended in production so uploads persist across restarts)*
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`
-3. Seed only when initializing a new database with explicit admin credentials.
+3. Preview and approve any missing content separately. Never run the seed as a build or start command.
 
 ### Frontend (Vercel / Netlify / Cloudflare Pages)
 1. Set the root directory to `frontend/` and install with `npm ci`. Build command: `npm run build`, output directory: `dist`.
